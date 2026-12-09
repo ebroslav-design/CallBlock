@@ -29,53 +29,67 @@ object RuStoreBillingManager {
             )
             purchasesUseCase = billingClient?.purchases
         } catch (e: Exception) {
-            AppLogger.e("RuStoreBilling", "Init failed", e)
+            AppLogger.e("RuStoreBilling", "Init failed, continuing without billing", e)
         }
     }
 
     fun handleIntent(intent: Intent?) {
-        billingClient?.onNewIntent(intent)
+        try {
+            billingClient?.onNewIntent(intent)
+        } catch (e: Exception) {
+            AppLogger.e("RuStoreBilling", "handleIntent failed", e)
+        }
     }
 
     fun checkPremium(onResult: (Boolean) -> Unit) {
-        if (!isConfigured()) {
+        if (!isConfigured() || purchasesUseCase == null) {
             onResult(false)
             return
         }
-        purchasesUseCase?.getPurchases()
-            ?.addOnSuccessListener { purchases ->
-                val hasPremium = purchases.any {
-                    it.productId == PREMIUM_PRODUCT_ID &&
-                    (it.purchaseState?.name == "CONFIRMED" || it.purchaseState?.name == "PAID")
+        try {
+            purchasesUseCase?.getPurchases()
+                ?.addOnSuccessListener { purchases ->
+                    val hasPremium = purchases.any {
+                        it.productId == PREMIUM_PRODUCT_ID &&
+                        (it.purchaseState?.name == "CONFIRMED" || it.purchaseState?.name == "PAID")
+                    }
+                    onResult(hasPremium)
                 }
-                onResult(hasPremium)
-            }
-            ?.addOnFailureListener {
-                AppLogger.e("RuStoreBilling", "getPurchases failed", it)
-                onResult(false)
-            } ?: onResult(false)
+                ?.addOnFailureListener {
+                    AppLogger.e("RuStoreBilling", "getPurchases failed", it)
+                    onResult(false)
+                } ?: onResult(false)
+        } catch (e: Exception) {
+            AppLogger.e("RuStoreBilling", "checkPremium failed", e)
+            onResult(false)
+        }
     }
 
     fun purchasePremium(onSuccess: () -> Unit, onError: (String) -> Unit) {
-        if (!isConfigured()) {
-            onError("Укажите CONSOLE_APP_ID в RuStoreBillingManager.kt")
+        if (!isConfigured() || purchasesUseCase == null) {
+            onError("Оплата RuStore не настроена (укажите CONSOLE_APP_ID)")
             return
         }
-        purchasesUseCase?.purchaseProduct(
-            productId = PREMIUM_PRODUCT_ID,
-            orderId = UUID.randomUUID().toString(),
-            quantity = 1,
-            developerPayload = null
-        )?.addOnSuccessListener { result: PaymentResult ->
-            when (result) {
-                is PaymentResult.Success -> onSuccess()
-                is PaymentResult.Cancelled -> onError("Покупка отменена")
-                is PaymentResult.Failure -> onError("Платёж не прошёл")
-                else -> onError("Неизвестный статус оплаты")
-            }
-        }?.addOnFailureListener { error ->
-            AppLogger.e("RuStoreBilling", "Purchase failed", error)
-            onError(error.message ?: "Ошибка RuStore Billing")
-        } ?: onError("RuStore Billing не инициализирован")
+        try {
+            purchasesUseCase?.purchaseProduct(
+                productId = PREMIUM_PRODUCT_ID,
+                orderId = UUID.randomUUID().toString(),
+                quantity = 1,
+                developerPayload = null
+            )?.addOnSuccessListener { result: PaymentResult ->
+                when (result) {
+                    is PaymentResult.Success -> onSuccess()
+                    is PaymentResult.Cancelled -> onError("Покупка отменена")
+                    is PaymentResult.Failure -> onError("Платёж не прошёл")
+                    else -> onError("Неизвестный статус оплаты")
+                }
+            }?.addOnFailureListener { error ->
+                AppLogger.e("RuStoreBilling", "Purchase failed", error)
+                onError(error.message ?: "Ошибка RuStore Billing")
+            } ?: onError("RuStore Billing не инициализирован")
+        } catch (e: Exception) {
+            AppLogger.e("RuStoreBilling", "purchasePremium failed", e)
+            onError("Критическая ошибка Billing: ${e.message}")
+        }
     }
 }
