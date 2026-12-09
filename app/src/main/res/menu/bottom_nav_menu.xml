@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_calls"
+        android:icon="@android:drawable/ic_menu_call"
+        android:title="Вызовы" />
+    <item
+        android:id="@+id/nav_protection"
+        android:icon="@android:drawable/ic_lock_idle_lock"
+        android:title="Защита" />
+    <item
+        android:id="@+id/nav_filters"
+        android:icon="@android:drawable/ic_menu_sort_by_size"
+        android:title="Фильтры" />
+    <item
+        android:id="@+id/nav_recordings"
+        android:icon="@android:drawable/ic_btn_speak_now"
+        android:title="Записи" />
+</menu>
