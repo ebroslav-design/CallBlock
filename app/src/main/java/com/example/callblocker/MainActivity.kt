@@ -64,26 +64,31 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.tvAppTitle.text = getString(R.string.app_name)
+        try {
+            binding.tvAppTitle.text = getString(R.string.app_name)
 
-        RuStoreBillingManager.init(this)
-        RuStoreBillingManager.handleIntent(intent)
+            RuStoreBillingManager.init(this)
+            RuStoreBillingManager.handleIntent(intent)
 
-        setupNavigation()
-        setupCallsTab()
-        setupProtectionTab()
-        setupFiltersTab()
-        setupRecordingsTab()
+            setupNavigation()
+            setupCallsTab()
+            setupProtectionTab()
+            setupFiltersTab()
+            setupRecordingsTab()
 
-        if (!BuildConfig.IS_PREMIUM_FLAVOR && RuStoreBillingManager.isConfigured()) {
-            RuStoreBillingManager.checkPremium { hasPremium ->
-                if (hasPremium) RulesManager.setPremiumPurchased(this, true)
-                runOnUiThread { refreshAllUI() }
+            if (!BuildConfig.IS_PREMIUM_FLAVOR && RuStoreBillingManager.isConfigured()) {
+                RuStoreBillingManager.checkPremium { hasPremium ->
+                    if (hasPremium) RulesManager.setPremiumPurchased(this, true)
+                    runOnUiThread { refreshAllUI() }
+                }
             }
-        }
 
-        requestNeededPermissions()
-        refreshAllUI()
+            requestNeededPermissions()
+            refreshAllUI()
+        } catch (e: Exception) {
+            AppLogger.e("MainActivity", "CRITICAL CRASH IN ON_CREATE", e)
+            Toast.makeText(this, "Ошибка запуска: ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onNewIntent(intent: Intent?) {
