@@ -18,16 +18,13 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.example.callblocker.databinding.ActivityMainBinding
 import java.io.File
 import java.io.FileOutputStream
@@ -40,10 +37,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var rulesAdapter: RulesAdapter
     private lateinit var recordingsAdapter: RecordingsAdapter
+    private lateinit var callsAdapter: CallLogAdapter
 
     private var currentFilterType = "region"
     private var mediaPlayer: MediaPlayer? = null
-    private var isUpdatingSimSwitches = false
     private var isUpdatingRecordingSwitch = false
 
     private val requestRoleLauncher = registerForActivityResult(
@@ -122,42 +119,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupCallsTab() {
+        callsAdapter = CallLogAdapter { entry ->
+            showCallActionsDialog(entry.number, entry.name)
+        }
         binding.recyclerCalls.layoutManager = LinearLayoutManager(this)
+        binding.recyclerCalls.adapter = callsAdapter
         loadCalls()
     }
 
     private fun loadCalls() {
         val entries = CallLogManager.getCalls(this)
         binding.tvCallsEmpty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
-
-        binding.recyclerCalls.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-                val tv = TextView(parent.context).apply {
-                    layoutParams = RecyclerView.LayoutParams(
-                        RecyclerView.LayoutParams.MATCH_PARENT,
-                        RecyclerView.LayoutParams.WRAP_CONTENT
-                    )
-                    setPadding(24, 20, 24, 20)
-                    textSize = 14f
-                    setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-                }
-                return object : RecyclerView.ViewHolder(tv) {}
-            }
-
-            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-                val entry = entries[position]
-                val status = if (entry.isBlocked) "ЗАБЛОКИРОВАН" else "Входящий"
-                val namePart = if (entry.name.isNotBlank()) " (${entry.name})" else ""
-                val simPart = if (entry.simSlot > 0) " • SIM ${entry.simSlot}" else ""
-                val tv = holder.itemView as TextView
-                tv.text = "$status: ${entry.number}$namePart$simPart\nНажмите для блокировки или переноса в фильтр"
-                tv.setOnClickListener {
-                    showCallActionsDialog(entry.number, entry.name)
-                }
-            }
-
-            override fun getItemCount(): Int = entries.size
-        }
+        callsAdapter.submitList(entries)
     }
 
     private fun showCallActionsDialog(number: String, displayName: String) {
